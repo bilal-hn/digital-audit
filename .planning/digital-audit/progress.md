@@ -10,6 +10,7 @@
 
 - 2026-12-15 08:39 UTC (workspace clock) — Saved the plan-only checkpoint, verified all three planning files exist and confirmed the new project has no Git worktree yet.
 - 2026-12-15 09:16 UTC — Recorded five distinct measured production worker runs and a repeat comparison in `docs/live-validation.md`. Unmeasured attempts remain excluded. Built production frontend, inspected the four-page PDF and confirmed the existing 30-second demo decodes. Browser smoke, PostgreSQL integration, isolated rendering and GitHub CI are being verified.
+- 2026-12-15 09:23 UTC — Published the initial release and fixed two checks from the first CI run. Compose now retries connection resets while the API starts. The PostgreSQL fixture passes the driver-compatible schema option. Local full verification passed 39 tests and 40 subtests with PostgreSQL and real network-isolated Chromium enabled. Playwright passed at 1440×1000 and 390×844 with keyboard, retry, history and PDF flows. The replacement MP4 is a 28-second dashboard recording and PDF preview. The desktop and mobile recordings and screenshots remain under `artifacts/browser/final/`.
 
 ## Rolling checkpoint policy
 

@@ -1,6 +1,7 @@
 from contextlib import contextmanager
 import gzip
 import json
+import os
 import socket
 import time
 import unittest
@@ -9,6 +10,7 @@ from unittest.mock import Mock, patch
 from digital_audit.crawler import Crawler, crawl
 from digital_audit.crawl_content import image_dimensions, parse_robots
 from digital_audit.crawl_transport import FetchError, PublicTransport, Response, _PinnedConnection, _resolve, normalize_url
+from digital_audit.render import render
 
 
 BASE = "https://audit.example"
@@ -35,6 +37,21 @@ def page(source, *, response_ms=100):
 
 
 class CrawlerTests(unittest.TestCase):
+    @unittest.skipUnless(os.getenv("DIGITAL_AUDIT_TEST_RENDER") == "1", "Requires isolated Chromium")
+    def test_isolated_chromium_replays_only_supplied_responses(self):
+        script = "document.addEventListener('DOMContentLoaded', () => { document.body.innerHTML = '<h1>Rendered</h1>'; });"
+        url = f"{BASE}/"
+        target = f"{BASE}/app.js"
+        html = '<script src="/app.js"></script>'
+        snapshot = render(url, html, {target: (script, "text/javascript")}, {}, timeout=8)
+        self.assertIsNotNone(snapshot)
+        self.assertFalse(snapshot["incomplete"])
+        self.assertIn("<h1>Rendered</h1>", snapshot["html"])
+        blocked = render(url, html, {}, {}, timeout=8)
+        self.assertTrue(blocked["incomplete"])
+        changed = render(url, "<script>history.replaceState(null, '', '/elsewhere')</script>", {}, {}, timeout=8)
+        self.assertEqual(changed, {"html": None, "incomplete": True})
+
     def test_duplicate_comparison_uses_full_title_and_description(self):
         prefix = "Same prefix " * 30
         routes = Routes({

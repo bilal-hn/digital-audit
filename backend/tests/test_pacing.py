@@ -48,7 +48,7 @@ def test_postgres_queue_and_pacing():
     with psycopg.connect(dsn, autocommit=True) as admin:
         admin.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
         separator = "&" if "?" in dsn else "?"
-        database = Database(dsn + separator + urlencode({"options": f"-c search_path={schema}"}))
+        database = Database(dsn + separator + urlencode({"options": f"-csearch_path={schema}"}))
         try:
             database.migrate()
             database.migrate()

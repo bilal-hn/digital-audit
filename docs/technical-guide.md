@@ -48,4 +48,6 @@ npm --prefix frontend run build
 PYTHONPATH=backend python scripts/browser_smoke.py --record
 ```
 
-Screenshots and recorded WebM files appear under `artifacts/browser/`. Convert a selected recording to MP4 using FFmpeg. The included video documents the separately verified API and PDF fixture flow. To reproduce its JSON and PDF artifacts, run `PYTHONPATH=backend python scripts/capture_demo.py`.
+Screenshots, downloaded PDFs and recorded WebM files appear under `artifacts/browser/`. The included MP4 uses a desktop dashboard recording followed by a preview of the downloaded report. Use `PYTHONPATH=backend python scripts/capture_demo.py` to reproduce API fixture results and a PDF without Chromium.
+
+On a supported Linux host, set `DIGITAL_AUDIT_TEST_RENDER=1` when running the backend tests to exercise Chromium's replay, blocked-dependency and navigation behavior in the isolated namespaces.

@@ -105,6 +105,8 @@ def visit(page, address, repository, output):
             expect(rendering.get_by_text("Unavailable", exact=True)).to_be_visible()
             expect(rendering.get_by_text("Suspected dynamic pages", exact=True)).to_be_visible()
             expect(rendering.get_by_text("Rendered pages", exact=True)).to_be_visible()
+            if page.viewport_size["width"] < 500:
+                assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
             page.get_by_role("button", name="Recommendations", exact=True).click()
             expect(page.get_by_text("Rule-based guidance", exact=False).first).to_be_visible()
             page.get_by_role("button", name=SITE_NAME, exact=True).click()
@@ -169,7 +171,11 @@ def main():
                         time.sleep(0.05)
                     if not server.started:
                         raise RuntimeError("The dashboard server failed to start.")
-                    context = browser.new_context(viewport=viewport, record_video_dir=args.output if args.record else None)
+                    context = browser.new_context(
+                        viewport=viewport,
+                        record_video_dir=args.output if args.record else None,
+                        record_video_size=viewport if args.record else None,
+                    )
                     page = context.new_page()
                     errors = []
                     page.on("pageerror", lambda error: errors.append(str(error)))
