@@ -2,13 +2,14 @@
 
 ## Current state
 
-- Phase 1 is in progress. Implementation is authorized.
-- The project was renamed to Digital Audit and initialized on Git branch main.
-- All checkpoints will be committed using the configured user authorship. The public GitHub destination is pending because this shell cannot resolve GitHub's API.
+- The project lives on `main` in `/home/bihhlal/Projects/Uni/Digital-Audit`. Root checkpoint `e1d7576` held planning files. The resumed worktree contained an uncommitted application and fixture artifacts.
+- Phases 1–5 have implementations. Verify the integrated release against the task plan. Independent review found and prompted fixes for history pagination, hidden coverage outcomes, duplicate metadata, detector compatibility and evidence grounding.
+- GitHub verified account `bilal-hn` and created the approved public `bilal-hn/digital-audit` destination. Publish only the reviewed source and demonstration artifacts.
 
 ## Checkpoint log
 
 - 2026-12-15 08:39 UTC (workspace clock) — Saved the plan-only checkpoint, verified all three planning files exist and confirmed the new project has no Git worktree yet.
+- 2026-12-15 09:16 UTC — Recorded five distinct measured production worker runs and a repeat comparison in `docs/live-validation.md`. Unmeasured attempts remain excluded. Built production frontend, inspected the four-page PDF and confirmed the existing 30-second demo decodes. Browser smoke, PostgreSQL integration, isolated rendering and GitHub CI are being verified.
 
 ## Rolling checkpoint policy
 

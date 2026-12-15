@@ -1,0 +1,40 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: digital_audit
+      POSTGRES_USER: digital_audit
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - audit-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U digital_audit -d digital_audit"]
+      interval: 5s
+      timeout: 5s
+      retries: 8
+  api:
+    build: .
+    environment:
+      AUDIT_DATABASE_URL: "postgresql://digital_audit:${POSTGRES_PASSWORD}@db:5432/digital_audit"
+      AUDIT_ADMIN_EMAIL: ${AUDIT_ADMIN_EMAIL:?Set AUDIT_ADMIN_EMAIL in .env}
+      AUDIT_ADMIN_PASSWORD: ${AUDIT_ADMIN_PASSWORD:?Set AUDIT_ADMIN_PASSWORD in .env}
+      AUDIT_MAX_PAGES: ${AUDIT_MAX_PAGES:-25}
+      AUDIT_SECURE_COOKIE: ${AUDIT_SECURE_COOKIE:-false}
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+  worker:
+    build: .
+    command: ["python", "-m", "digital_audit.worker"]
+    environment:
+      AUDIT_DATABASE_URL: "postgresql://digital_audit:${POSTGRES_PASSWORD}@db:5432/digital_audit"
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-6.2-sol}
+      PAGESPEED_API_KEY: ${PAGESPEED_API_KEY:-}
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  audit-db:

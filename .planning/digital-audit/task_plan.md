@@ -8,7 +8,7 @@
 | Workspace | `/home/bihhlal/Projects/Uni/Digital-Audit` |
 | Git branch and starting revision | `main`. Initial checkpoint is the root commit |
 | Active checkpoint | `.planning/digital-audit/` |
-| Next action | Implement phase 1 and the supporting audit modules |
+| Next action | Verify the integrated release, record the dashboard demo and run GitHub CI |
 
 ## Scope and completion criteria
 
@@ -28,7 +28,7 @@ The first integration contract defines website, audit run, observation and findi
 
 ## Implementation phases
 
-### 1. Foundation and first audit flow · in progress
+### 1. Foundation and first audit flow · implemented, verification in progress
 
 Dependencies: implementation go-ahead. Set up an isolated Git repo, project layout, Docker Compose, FastAPI, React, PostgreSQL, migrations, CI and `.env.example`. Add staff authentication, workspace-scoped websites, durable jobs and audit status in the dashboard. Connect the API and worker through a local smoke fixture.
 
@@ -37,7 +37,7 @@ Dependencies: implementation go-ahead. Set up an isolated Git repo, project layo
 
 Verification: `docker compose up --build`, `pytest`, `npm run build`, and a Playwright smoke flow. Risk: API and worker contract drift or stalled jobs. Establish the state transitions and lease tests here.
 
-### 2. Public crawler and technical findings · pending
+### 2. Public crawler and technical findings · implemented, verification in progress
 
 Dependencies: phase 1 job API and schemas. Implement breadth-first internal crawling with URL normalization and deduplication, source-page attribution and bounded HTTP and browser activity. Inspect internal links, outgoing links referenced on audited pages and relevant assets. Keep external destinations to bounded link/asset checks, with no external crawl expansion. Classify confirmed `404`/`410`, page or asset failures, access restrictions and transient failures separately. Use targeted Playwright rendering for JS-dependent pages and bounded observation of failed critical resources.
 
@@ -46,27 +46,27 @@ Dependencies: phase 1 job API and schemas. Implement breadth-first internal craw
 
 Verification: `pytest -m crawler` using controlled routes for loops, redirects, disallowed paths, rate limits, malformed inputs and synthetic network-policy tests. Optional browser rendering runs under the same destination policy. Risk: third-party JS, crawl traps and unsafe egress. Enforce bounds at the transport layer and test both HTTP and browser paths before any live run.
 
-### 3. SEO and performance evidence · pending
+### 3. SEO and performance evidence · implemented
 
 Dependencies: phase 2 observation contracts. Implement rule checks for titles, meta descriptions, duplicates, heading hierarchy, alt attributes, URL patterns, robots.txt and bounded sitemap parsing. Add request timing, image transfer bytes/dimensions when observable, and redirect chain findings. Use a bounded PageSpeed Insights sample of representative permitted pages with explicit device strategy and availability states.
 
-- [ ] Local fixtures prove every SEO requirement, including the distinction between a missing `alt` attribute and intentional `alt=""`.
-- [ ] Performance answers include observed timings and units, threshold-based image findings and evidence for redirects that can be shortened. Crawl timing and Lighthouse lab metrics are attributed to their respective sources.
-- [ ] Missing provider data, blocked pages and insufficient samples appear as unavailable or partial. Core findings still complete when the provider is unavailable.
+- [x] Local fixtures prove every SEO requirement, including the distinction between a missing `alt` attribute and intentional `alt=""`.
+- [x] Performance answers include observed timings and units, threshold-based image findings and evidence for redirects that can be shortened. Crawl timing and Lighthouse lab metrics are attributed to their respective sources.
+- [x] Missing provider data, blocked pages and insufficient samples appear as unavailable or partial. Core findings still complete when the provider is unavailable.
 
 Verification: `pytest -m 'seo or performance'` with repeatable fixtures and provider contract tests, followed by a permitted provider smoke run in phase 6. Risks: unstable network observations, misunderstood URL heuristics and API quota. Record timings, thresholds, device, provider and measurement conditions.
 
-### 4. Scoring and AI recommendations · pending
+### 4. Scoring and AI recommendations · implemented, live provider smoke pending credentials
 
 Dependencies: phase 3 issue registry and metric contracts. Version the severity rubric and scoring policy. Build a recommendation service that consumes normalized, redacted finding records with stable IDs. Use a strict structured response for the explanation, proposed fix, evidence references, ordering and overall assessment. Validate IDs and type constraints and fall back to rule-based explanations when the provider fails or returns unsupported content.
 
-- [ ] The same observation snapshot produces the same score and severity under the same policy. Coverage is visible and a wholly unobserved audit has no numeric score.
-- [ ] Recommendations reference existing findings and preserve the recorded severity, metrics and score. Tests cover invented IDs, unsupported output and prompt-like content from a scanned page.
+- [x] The same observation snapshot produces the same score and severity under the same policy. Coverage is visible and a wholly unobserved audit has no numeric score.
+- [x] Recommendations reference existing findings and preserve the recorded severity, metrics and score. Tests cover invented IDs, unsupported output and prompt-like content from a scanned page.
 - [ ] A configured live call produces valid recommendations and evidence references. Timeouts, provider refusal and missing credentials still produce useful results and an explicit fallback status.
 
 Verification: `pytest -m 'scoring or recommendations'`, review sample AI summaries against fixtures and run a live smoke with SM Digital's configured API credentials when available. Risk: hallucinated claims. Use normalized inputs, structured validation and controlled templates for facts and fallback language.
 
-### 5. Results, comparison and PDF · pending
+### 5. Results, comparison and PDF · implemented, verification in progress
 
 Dependencies: phase 1 UI shell and phase 3/4 result and score contracts. Build website management, audit history, audit details, progress feedback and two-run comparison. Implement SM Digital report layout and authenticated downloads from the same result snapshot used by the dashboard. Dashboard and PDF can progress independently once the shared result contract is stable.
 
@@ -75,11 +75,11 @@ Dependencies: phase 1 UI shell and phase 3/4 result and score contracts. Build w
 
 Verification: `npm run build`, `npx playwright test` on desktop and mobile, `pytest -m reports`, extract PDF text and visually check multi-page rendering. Include keyboard and failure/retry paths. Risks: misleading differences between runs and report drift. Bind comparisons to coverage and derive PDF and UI from one immutable snapshot.
 
-### 6. Live validation, documentation and delivery · pending
+### 6. Live validation, documentation and delivery · in progress
 
 Dependencies: phases 1–5. Run conservative audits on five distinct live public sites and rerun at least one site for a real comparison. Use controlled fixtures for exact positive and negative findings. Document setup, service layout, config, permissions, scoring, limits, deployment and operations. Record a short MP4 showing the website list, a live audit or recorded completed run, evidence, AI recommendations, comparison and PDF download. Deliver source and docs to the authorized SM Digital GitHub destination.
 
-- [ ] Five distinct domains have real audit IDs, timestamps, allowed sample URLs, checked counts, restrictions, findings or explicit zero findings, and manually checked evidence. Limited or blocked attempts are recorded and replacement sites used where needed to reach five verified runs.
+- [x] Five distinct domains have real audit IDs, timestamps, allowed sample URLs, checked counts, restrictions, findings or explicit zero findings, and manually checked evidence. Limited or blocked attempts are recorded and replacement sites used where needed to reach five verified runs.
 - [ ] Overall tests, CI and clean-machine setup pass. Independent review findings are resolved or recorded with their impact. Smoke-test live AI and PSI when credentials and quota permit, recording their status separately from local fallbacks.
 - [ ] The repository contains clean source, migrations, fixture tests and technical documentation. The verified MP4 and sample PDF are available via an agreed delivery location. GitHub owner/visibility and publish access are settled before pushing.
 

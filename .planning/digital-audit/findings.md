@@ -21,10 +21,16 @@ In each run, log audit ID, scope, response categories, timings, evidence URLs, n
 
 ## Open items for later phases
 
-- Publish a public repository under the active GitHub account. Use configured user authorship for each local checkpoint. GitHub access is pending.
+- The verified public repository destination is `bilal-hn/digital-audit`. Use configured user authorship for local checkpoints.
 - Availability of SM Digital branding and a live SM Digital site URL. Use textual branding and other eligible public validation sites where needed.
 - API access for live OpenAI recommendations and Google PSI quota. Local checks and fallback behavior remain independently testable.
 - Deployment destination, if a hosted instance is subsequently requested. The required deliverables include a runnable local application and demo, so hosting does not block the build.
+
+## Resumed implementation decisions
+
+- The implemented stack uses a bounded standard-library HTML parser and an offline PDF writer. Chromium replay is optional on a Linux worker with user, network and PID namespace support. The default Compose build audits origin HTML. Rendering with unmet network dependencies reports partial coverage.
+- Model output assembles cited facts and selects approved actions from bounded inputs. The crawler owns measurements, severity and scores. Invalid provider outputs fall back to deterministic guidance.
+- Live verification uses queued single-page worker runs. See `docs/live-validation.md` for the audit IDs, discarded attempts, independent spot checks and repeat comparison.
 
 ## Checkpoint trigger findings
 
