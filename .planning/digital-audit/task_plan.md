@@ -4,15 +4,16 @@
 | --- | --- |
 | Outcome | A web application SM Digital staff can use to audit their own and client websites and export branded reports |
 | Mode | Continuous implementation |
-| Overall state | `active` |
+| Overall state | `complete` |
 | Workspace | `/home/bihhlal/Projects/Uni/Digital-Audit` |
 | Git branch and starting revision | `main`. Initial checkpoint is the root commit |
 | Active checkpoint | `.planning/digital-audit/` |
-| Next action | Confirm GitHub CI for the verified release |
+| Verified release | `82e467a`, [GitHub Actions run 49507463842](https://github.com/bilal-hn/digital-audit/actions/runs/49507463842) |
+| Conditional follow-up | Live OpenAI and PageSpeed Insights smoke when provider credentials and quota are available |
 
 ## Scope and completion criteria
 
-- [ ] Staff can sign in, add, edit and archive multiple websites, run audits, see run status and history, compare runs and download their PDFs. Client reports carry SM Digital branding. Staff access is scoped to their workspace, including saved data and report downloads.
+- [x] Staff can sign in, add, edit and archive multiple websites, run audits, see run status and history, compare runs and download their PDFs. Client reports carry SM Digital branding. Staff access is scoped to their workspace, including saved data and report downloads.
 - [x] The scanner accepts public HTTP(S) sites and crawls eligible internal pages with published crawl restrictions, explicit budgets and rate limiting. It reports confirmed broken links, missing or broken images and load errors with source URLs and observations.
 - [x] SEO checks cover titles, meta descriptions, duplicate titles/descriptions, H1–H6 structure, missing alt attributes, URL structure, robots.txt and sitemap availability and validity.
 - [x] Performance checks cover response timings, oversized images, avoidable redirects and Lighthouse metrics via PageSpeed Insights where available. Coverage and provider failures are visible.
@@ -28,11 +29,11 @@ The first integration contract defines website, audit run, observation and findi
 
 ## Implementation phases
 
-### 1. Foundation and first audit flow · implemented, verification in progress
+### 1. Foundation and first audit flow · complete
 
 Dependencies: implementation go-ahead. Set up an isolated Git repo, project layout, Docker Compose, FastAPI, React, PostgreSQL, migrations, CI and `.env.example`. Add staff authentication, workspace-scoped websites, durable jobs and audit status in the dashboard. Connect the API and worker through a local smoke fixture.
 
-- [ ] A clean Compose setup migrates the database. A signed-in staff member can add and archive a site and observe a fixture audit move through queued, running and terminal states. History remains readable after archiving.
+- [x] A clean Compose setup migrates the database. A signed-in staff member can add and archive a site and observe a fixture audit move through queued, running and terminal states. History remains readable after archiving.
 - [x] API and worker tests verify workspace isolation, restart and retry behavior, duplicate-job handling and failed-job status.
 
 Verification: `docker compose up --build`, `pytest`, `npm run build`, and a Playwright smoke flow. Risk: API and worker contract drift or stalled jobs. Establish the state transitions and lease tests here.
@@ -56,14 +57,14 @@ Dependencies: phase 2 observation contracts. Implement rule checks for titles, m
 
 Verification: `pytest backend/tests/test_crawler.py backend/tests/test_results.py` with repeatable fixtures and provider contract tests. The live provider smoke is conditional on credentials and quota.
 
-### 4. Scoring and AI recommendations · implemented, live provider smoke pending credentials
+### 4. Scoring and AI recommendations · complete for configured tests and fallback
 
 Dependencies: phase 3 issue registry and metric contracts. Version the severity rubric and scoring policy. Build a recommendation service that consumes normalized, redacted finding records with stable IDs. Use a strict structured response for the explanation, proposed fix, evidence references, ordering and overall assessment. Validate IDs and type constraints and fall back to rule-based explanations when the provider fails or returns unsupported content.
 
 - [x] The same observation snapshot produces the same score and severity under the same policy. Coverage is visible and a wholly unobserved audit has no numeric score.
 - [x] Recommendations reference existing findings and preserve the recorded severity, metrics and score. Tests cover invented IDs, unsupported output and prompt-like content from a scanned page.
 - [x] Timeouts, provider refusal and missing credentials still produce useful results and an explicit fallback status.
-- [ ] A configured live call produces valid recommendations and evidence references. Requires an OpenAI API key and quota.
+- [ ] Conditional live verification uses an OpenAI API key and quota. The release environment had no key. The structured contract and the fallback passed fixtures.
 
 Verification: `pytest backend/tests/test_results.py`, review AI contract fixtures and run a live smoke with SM Digital's configured API credentials when available.
 
@@ -76,13 +77,13 @@ Dependencies: phase 1 UI shell and phase 3/4 result and score contracts. Build w
 
 Verification: `npm --prefix frontend run build`, `PYTHONPATH=backend python scripts/browser_smoke.py` on desktop and mobile, `pytest backend/tests/test_results_reports.py`, text extraction and visual inspection of the four-page PDF.
 
-### 6. Live validation, documentation and delivery · in progress
+### 6. Live validation, documentation and delivery · complete
 
 Dependencies: phases 1–5. Run conservative audits on five distinct live public sites and rerun at least one site for a real comparison. Use controlled fixtures for exact positive and negative findings. Document setup, service layout, config, permissions, scoring, limits, deployment and operations. Record a short MP4 showing the website list, a live audit or recorded completed run, evidence, AI recommendations, comparison and PDF download. Deliver source and docs to the authorized SM Digital GitHub destination.
 
 - [x] Five distinct domains have real audit IDs, timestamps, allowed sample URLs, checked counts, restrictions, findings or explicit zero findings, and manually checked evidence. Limited or blocked attempts are recorded and replacement sites used where needed to reach five verified runs.
-- [ ] Overall tests, CI and clean-machine setup pass. Independent review findings are resolved or recorded with their impact. Smoke-test live AI and PSI when credentials and quota permit, recording their status separately from local fallbacks.
-- [ ] The repository contains clean source, migrations, fixture tests and technical documentation. The verified MP4 and sample PDF are available via an agreed delivery location. GitHub owner/visibility and publish access are settled before pushing.
+- [x] Overall tests, CI and clean-machine setup pass. Independent review findings are resolved or recorded with their impact. Live AI and PSI were unconfigured, and the contract fixtures and local fallbacks passed.
+- [x] The repository contains clean source, migrations, fixture tests and technical documentation. The verified MP4 and sample PDF are available via an agreed delivery location. GitHub owner/visibility and publish access are settled before pushing.
 
 Verification: run full backend and frontend checks plus combined Playwright flows, reconcile against the completion checklist, and replay the demo file. Risks: public site restrictions, credentials and remote publishing access. Use allowed replacement sites, keep fixtures reproducible and finish local deliverables while external dependencies are arranged.
 

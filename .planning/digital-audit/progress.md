@@ -3,14 +3,15 @@
 ## Current state
 
 - The project lives on `main` in `/home/bihhlal/Projects/Uni/Digital-Audit`. Root checkpoint `e1d7576` held planning files. The resumed worktree contained an uncommitted application and fixture artifacts.
-- Phases 1–5 have implementations. Verify the integrated release against the task plan. Independent review found and prompted fixes for history pagination, hidden coverage outcomes, duplicate metadata, detector compatibility and evidence grounding.
-- GitHub verified account `bilal-hn` and created the approved public `bilal-hn/digital-audit` destination. Publish only the reviewed source and demonstration artifacts.
+- The release is published at `bilal-hn/digital-audit`. The application, demo, sample report and live audit record are complete. Independent review prompted fixes for history pagination, hidden coverage outcomes, duplicate metadata, detector compatibility and evidence grounding.
+- Optional live provider verification still requires OpenAI and PageSpeed Insights credentials and quota. An opt-in Linux worker verified Chromium replay in an isolated network namespace. Compose defaults to the HTML crawl.
 
 ## Checkpoint log
 
 - 2026-12-15 08:39 UTC (workspace clock) — Saved the plan-only checkpoint, verified all three planning files exist and confirmed the new project has no Git worktree yet.
 - 2026-12-15 09:16 UTC — Recorded five distinct measured production worker runs and a repeat comparison in `docs/live-validation.md`. Unmeasured attempts remain excluded. Built production frontend, inspected the four-page PDF and confirmed the existing 30-second demo decodes. Browser smoke, PostgreSQL integration, isolated rendering and GitHub CI are being verified.
 - 2026-12-15 09:23 UTC — Published the initial release and fixed two checks from the first CI run. Compose now retries connection resets while the API starts. The PostgreSQL fixture passes the driver-compatible schema option. Local full verification passed 39 tests and 40 subtests with PostgreSQL and real network-isolated Chromium enabled. Playwright passed at 1440×1000 and 390×844 with keyboard, retry, history and PDF flows. The replacement MP4 is a 28-second dashboard recording and PDF preview. The desktop and mobile recordings and screenshots remain under `artifacts/browser/final/`.
+- 2026-12-15 — Release commit `82e467a` passed all four GitHub Actions jobs. The Compose job built the services, confirmed database-backed sign-in and verified worker startup. The browser job exercised desktop and mobile. No audit-verification processes remain running. [GitHub Actions run 49507463842](https://github.com/bilal-hn/digital-audit/actions/runs/49507463842)
 
 ## Rolling checkpoint policy
 
@@ -18,8 +19,4 @@ The coordinator keeps this checkpoint current on disk without waiting for a user
 
 ## Resume in a new session
 
-Paste this in a new session with access to the same workspace when ready to implement.
-
-> Use `$large-project`. Resume Digital Audit from `/home/bihhlal/Projects/Uni/Digital-Audit/.planning/digital-audit/`. Read `task_plan.md`, `findings.md`, and `progress.md` first, reconcile the worktree and continue from the earliest unmet criterion. This is my go-ahead to start or continue implementation. Keep the rolling disk checkpoint current and save it immediately if you receive a 10%-remaining warning.
-
-On resume, compare Git branch, revision, status and diff with the last saved state, preserve user edits, and rerun any affected checks before accepting their prior results.
+For a provider follow-up, read `task_plan.md`, `findings.md` and `progress.md`, confirm provider credentials are configured securely, and run a bounded public or owned-site smoke with applicable permissions. Record each provider outcome alongside the existing contract and fallback evidence.
