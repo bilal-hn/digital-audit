@@ -4,12 +4,12 @@
 | --- | --- |
 | Goal | Adapt the supplied SiteScope reference into a clearer, feature-rich Digital Audit dashboard with a dismissible tour and blue radar scan |
 | Run mode | Continuous implementation |
-| State | complete; changes pushed |
+| State | complete; refreshed docs and demo assets |
 | Workspace | /home/bihhlal/Projects/Uni/Digital-Audit |
 | Branch and starting revision | main, 034e9d2 |
 | Reference | /home/bihhlal/Downloads/SM Digital · SiteScope Audit Platform.html |
-| Current phase | 5. Motion and loading polish |
-| Next action | User can restart the app and try the verified sandbox sites |
+| Current phase | Complete |
+| Next action | Share the updated walkthrough, report and reproduction guide with the user |
 
 ## Product and design constraints
 
@@ -56,6 +56,13 @@
 - [x] Removed the archived `money` (`www.smp.money`) and `sm` (`sminternconnect.com`) websites and their associated audit records from the active SQLite database; retained unrelated sites.
 - [x] Verified the matching rows are absent and removed the temporary backup after verification.
 - [x] Committed the reviewed project changes and pushed them to `origin/main`.
+
+### 7. Documentation, live-site demo and report · complete
+- [x] Verify five purpose-built scraping practice sites using the real crawler with a conservative page cap and isolated SQLite data.
+- [x] Capture a captioned browser walkthrough showing onboarding, dashboard, websites, live audit/scan, findings/evidence, pages, recommendations, compare, reports, archive/restore, and sign-out using the five actual domains.
+- [x] Regenerate the sample report from a measured public-site audit and update README/technical docs to describe the demo.
+- [x] Inspect video frames and PDF output; frontend production build, Python capture-script compilation, and diff whitespace check passed.
+- Risk: live sites may block the runtime network or update their content. Replace a target only after checking its public crawl policy; never bypass a robots restriction.
 
 ## Model assignments
 

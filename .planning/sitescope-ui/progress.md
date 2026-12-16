@@ -1,5 +1,16 @@
 # SiteScope dashboard refresh progress
 
+## Completed follow-up · refreshed live demo
+
+- User requested current docs, a new feature walkthrough video, and a real audit report, with five crawl-practice domains (the original three plus two more).
+- Candidate targets: `books.toscrape.com`, `quotes.toscrape.com`, `www.scrapethissite.com/pages`, `testingurl.dev`, and `scrapingsandbox.com`. Their operator/tutorial pages identify them as scrape-practice targets; the candidate sites explicitly invite crawling or are public scraping sandboxes.
+- Use a new temporary SQLite workspace so the user's normal database remains untouched. Crawl at most five pages per target first.
+- The video was regenerated as a 103-second captioned 1280×800 MP4, with an end-to-end fresh crawl against Scraping Sandbox, all major product routes and flows, PDF download, archive/restore, and sign-out. Optional OpenAI and PageSpeed integrations remain visibly unavailable/unconfigured.
+- The sample PDF now comes from the original measured five-page Books to Scrape crawl (score 79; six-page PDF).
+- Updated `README.md`, `docs/demo-guide.md`, `docs/live-validation.md`, and `docs/technical-guide.md`. README setup now invokes the venv Python directly, so shell activation syntax is not required.
+- Verified output frames, PDF metadata and extracted report text. Frontend build, capture-script compilation and `git diff --check` passed.
+- Current task plan: phase 7 complete. No commit or push was requested for this documentation/media refresh.
+
 ## Completed
 
 - Added a responsive white/blue dashboard with measured website and audit metrics, cross-site recent activity, issue count, and shortcuts to existing websites and audit records.

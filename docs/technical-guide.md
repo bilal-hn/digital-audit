@@ -48,6 +48,6 @@ npm --prefix frontend run build
 PYTHONPATH=backend python scripts/browser_smoke.py --record
 ```
 
-Screenshots, downloaded PDFs and recorded WebM files appear under `artifacts/browser/`. The included MP4 uses a desktop dashboard recording followed by a preview of the downloaded report. Use `PYTHONPATH=backend python scripts/capture_demo.py` to reproduce API fixture results and a PDF without Chromium.
+Screenshots, downloaded PDFs and recorded WebM files appear under `artifacts/browser/`. The committed MP4 is a captioned end-to-end product tour using live audit snapshots from five designated scraping-practice sites. Its sample PDF is a real Books to Scrape audit with a small page budget. See [demo-guide.md](demo-guide.md) for the tested coverage, feature list and commands to reproduce both assets. Use `PYTHONPATH=backend python scripts/capture_demo.py` to reproduce the separate deterministic API fixture and PDF without Chromium.
 
 On a supported Linux host, set `DIGITAL_AUDIT_TEST_RENDER=1` when running the backend tests to exercise Chromium's replay, blocked-dependency and navigation behavior in the isolated namespaces.

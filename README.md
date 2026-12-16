@@ -22,8 +22,7 @@ Use Python 3.12+ and Node.js 24. When using SQLite for development, start the AP
 
 ```bash
 python3 -m venv .venv
-source .venv/bin/activate
-pip install -r backend/requirements-dev.txt
+.venv/bin/python -m pip install -r backend/requirements-dev.txt
 npm --prefix frontend ci
 npm --prefix frontend run build
 ```
@@ -39,7 +38,7 @@ For frontend development, run `npm --prefix frontend run dev` with the API runni
 
 ## Demo
 
-[Watch the dashboard walkthrough](docs/digital-audit-demo.mp4) and [download the sample report](docs/sample-report.pdf). The controlled sample shows audit findings, rule-based recommendations, a verified change between runs and a PDF downloaded through the dashboard.
+[Watch the updated product walkthrough](docs/digital-audit-demo.mp4) and [download the current sample report](docs/sample-report.pdf). The captioned walkthrough uses five scraping-practice websites and covers the workspace tour, dashboard, website management, live audit flow, evidence, recommendations, comparison, reports, and archive/restore. The PDF is generated from a measured Books to Scrape audit. Crawl budgets are deliberately small, so the recorded audits are partial samples; see the [demo guide](docs/demo-guide.md) for exact coverage and reproduction steps.
 
 ## Verify
 
