@@ -24,7 +24,7 @@
 
 ### 1. Dashboard and navigation · complete
 - [x] Home dashboard summarizes active websites, audit runs, latest score and issue count from loaded workspace/audit data.
-- [x] Navigation exposes Dashboard, Websites, New audit, Reports and Archive. Compare remains available inside completed audit results.
+- [x] Navigation exposes Dashboard, Websites, New audit, Compare, Reports and Archive. Compare opens a completed-audits picker and routes into the selected result's comparison tab.
 - [x] Website list and existing site/audit flows remain reachable and usable.
 - [x] Frontend production build and desktop/mobile browser smoke pass.
 

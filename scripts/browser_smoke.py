@@ -136,7 +136,15 @@ def visit(page, address, repository, output):
             expect(page.get_by_text("Rule-based guidance", exact=False).first).to_be_visible()
             page.get_by_role("button", name=re.compile(rf"^{re.escape(SITE_NAME)}(?:\s|$)")).click()
 
-    page.locator(".tabs").get_by_role("button", name="Compare", exact=True).click()
+    workspace_nav = page.get_by_role("navigation", name="Workspace")
+    compare_nav = workspace_nav.get_by_role("button", name="Compare", exact=True)
+    compare_nav.click()
+    expect(compare_nav).to_have_attribute("aria-current", "page")
+    expect(page.get_by_role("heading", name="Compare audits", exact=True)).to_be_visible()
+    choose_audit = page.get_by_role("button", name="Choose baseline", exact=True)
+    expect(choose_audit).to_have_count(2)
+    choose_audit.first.click()
+    expect(page.get_by_label("Baseline audit")).to_be_visible()
     page.get_by_label("Baseline audit").select_option(index=1)
     page.route(
         re.compile(r"/api/audits/[^/]+/compare\?"),

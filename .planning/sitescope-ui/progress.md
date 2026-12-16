@@ -23,8 +23,10 @@
 - Full backend pytest was attempted but stalled at test_audit_history_survives_worker_restart_and_archiving; it was interrupted. No backend files changed. This remains unverified.
 - Removed the `money` (`https://www.smp.money/`) and `sm` (`https://sminternconnect.com/`) website rows and their one audit each from `data/digital-audit.sqlite3`. Verified remaining website/audit rows; the pre-delete temporary backup was removed after verification.
 - Recommended practice targets verified against current sources: Books to Scrape, Quotes to Scrape, and the `/pages/` section of Scrape This Site.
+- Restored the Compare sidebar destination. It opens the completed audit picker, then loads the selected audit's Compare tab and baseline selector.
+- Extended the browser journey to verify the nav state and route flow. Production build and Playwright journeys passed at 1440px and 390px; Python smoke compilation and diff check passed.
 
 ## Checkpoint
 
 - Branch: main, starting revision 034e9d2.
-- Frontend changes are committed and pushed to `origin/main` per user request. The SQLite cleanup is local data and is not part of the commit.
+- Frontend changes, including the restored Compare menu, are committed and pushed to `origin/main` per user request. The SQLite cleanup is local data and is not part of the commit.

@@ -450,6 +450,7 @@ function Dashboard({ session, onSignedOut }: { session: Session; onSignedOut: ()
           <button aria-current={view.kind === "dashboard" ? "page" : undefined} type="button" onClick={() => navigate({ kind: "dashboard" })}><Icon name="activity" />Dashboard</button>
           <button aria-current={view.kind === "active" || view.kind === "website" || view.kind === "audit" ? "page" : undefined} type="button" onClick={() => navigate({ kind: "active" })}><Icon name="globe" />Websites</button>
           <button aria-current={view.kind === "new-audit" ? "page" : undefined} type="button" onClick={() => navigate({ kind: "new-audit" })}><Icon name="play" />New audit</button>
+          <button aria-current={view.kind === "compare" ? "page" : undefined} type="button" onClick={() => navigate({ kind: "compare" })}><Icon name="compare" />Compare</button>
           <button aria-current={view.kind === "reports" ? "page" : undefined} type="button" onClick={() => navigate({ kind: "reports" })}><Icon name="download" />Reports</button>
           <button aria-current={archiveSelected ? "page" : undefined} type="button" onClick={() => navigate({ kind: "archived" })}><Icon name="archive" />Archive</button>
         </nav>
