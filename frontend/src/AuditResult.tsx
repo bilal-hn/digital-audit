@@ -4,6 +4,7 @@ import {
   type Audit, type AuditDetail, type Comparison, type Finding, type Result,
 } from "./api";
 import { Empty, ErrorBanner, Icon } from "./ui";
+import { AnimatedNumber, ProgressMeter } from "./Motion";
 
 const severityOrder = ["critical", "high", "medium", "low", "info"];
 function severityRank(value: string) {
@@ -16,6 +17,39 @@ function evidenceValue(value: unknown) {
   if (typeof value === "string" || typeof value === "number") return String(value);
   if (typeof value === "boolean") return value ? "Yes" : "No";
   return value == null ? "—" : JSON.stringify(value);
+}
+
+function ScoreRing({ score }: { score: number | null | undefined }) {
+  const [fill, setFill] = useState(0);
+  const target = Math.max(0, Math.min(100, score ?? 0));
+  useEffect(() => {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      setFill(target);
+      return;
+    }
+    const frame = requestAnimationFrame(() => setFill(target));
+    return () => cancelAnimationFrame(frame);
+  }, [target]);
+  return <div className="score-ring" role="img" aria-label={score == null ? "Health score unavailable" : `Health score ${score} out of 100`}>
+    <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+      <circle className="score-track" cx="50" cy="50" r="44" />
+      <circle className="score-value" cx="50" cy="50" r="44" style={{ strokeDashoffset: 276.46 * (1 - fill / 100) }} />
+    </svg>
+    <span><strong><AnimatedNumber value={score} /></strong><small>/ 100</small></span>
+  </div>;
+}
+
+function AssessmentCopy({ text }: { text: string }) {
+  const sentences = text.split(/(?<=[.!?])\s+/).filter(Boolean);
+  return <div className="assessment-copy">{sentences.map((sentence, index) => <p key={index}>{sentence}</p>)}</div>;
+}
+
+function CategoryScore({ name, value }: { name: string; value: number | null }) {
+  return <div className="category-score">
+    <span>{label(name)}</span>
+    <strong><AnimatedNumber value={value} /></strong>
+    {value != null && <ProgressMeter value={value} label={`${label(name)} score: ${value} out of 100`} />}
+  </div>;
 }
 
 function Evidence({ finding }: { finding: Finding }) {
@@ -177,31 +211,28 @@ function ComparePanel({ audit, audits, olderButton }: { audit: AuditDetail; audi
   </section>;
 }
 
-export function AuditResult({ audit, audits, olderButton }: { audit: AuditDetail; audits: Audit[]; olderButton?: ReactNode }) {
+export function AuditResult({ audit, audits, olderButton, initialTab }: { audit: AuditDetail; audits: Audit[]; olderButton?: ReactNode; initialTab?: string }) {
   const result = audit.result;
-  const [tab, setTab] = useState("Findings");
+  const [tab, setTab] = useState(initialTab || "Findings");
   if (!result) return <Empty title="Results are unavailable" icon="activity" />;
   const score = result.score ?? audit.score;
   const categories = Object.entries(result.category_scores || {});
   return <>
     <div className="summary-grid">
-      <section className="score-panel">
-        <div className="score-ring" role="img" aria-label={score == null ? "Health score unavailable" : `Health score ${score} out of 100`}
-          style={{ background: `conic-gradient(var(--accent-line) ${Math.max(0, Math.min(100, score ?? 0))}%, var(--track) 0)` }}>
-          <span><strong>{score ?? "—"}</strong><small>/ 100</small></span>
-        </div>
+      <section className="score-panel motion-copy">
+        <ScoreRing score={score} />
         <div><h3>Health score</h3><p>{result.score_version ? `Scoring policy ${result.score_version}` : "Overall website health"}</p>
           <p><b>{result.coverage.checked}</b> checked · <b>{result.coverage.skipped}</b> skipped</p>
         </div>
       </section>
-      <section className="assessment-panel">
-        <h3>Assessment</h3><p>{result.assessment || "No assessment recorded for this audit."}</p>
+      <section className="assessment-panel motion-copy">
+        <h3 className="reveal-copy">Assessment</h3><AssessmentCopy text={result.assessment || "No assessment recorded for this audit."} />
         {result.coverage.partial && <span className="coverage-note"><Icon name="alert" size={16} />Partial crawl coverage</span>}
         {Object.keys(result.coverage.reasons || {}).length > 0 && <details className="skip-reasons"><summary>Why pages were skipped</summary>
           <dl className="evidence">{Object.entries(result.coverage.reasons || {}).map(([reason, count]) => <div key={reason}><dt>{label(reason)}</dt><dd>{count}</dd></div>)}</dl>
         </details>}
         {categories.length > 0 && <div className="category-scores">{categories.map(([name, value]) =>
-          <div key={name}><span>{label(name)}</span><strong>{value ?? "—"}</strong></div>
+          <CategoryScore key={name} name={name} value={value} />
         )}</div>}
       </section>
     </div>

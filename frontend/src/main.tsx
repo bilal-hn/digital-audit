@@ -1,14 +1,18 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import {
   api, ApiError, auditPath, displayDate, downloadReport, errorMessage, hasResult, hostname,
   inProgress, newestFirst, websitePath, type Audit, type AuditDetail, type Session, type Website,
 } from "./api";
 import { AuditResult } from "./AuditResult";
+import { DashboardHome } from "./DashboardHome";
+import { AuditProgress } from "./AuditProgress";
+import { GuidedTour, shouldShowTour } from "./GuidedTour";
+import { LoadingSkeleton } from "./Motion";
 import { Brand, Empty, ErrorBanner, Icon, Modal, Status } from "./ui";
 import "./style.css";
 
-type View = { kind: "active" | "archived" } | { kind: "website" | "audit"; websiteId: string; auditId?: string };
+type View = { kind: "dashboard" | "active" | "archived" | "new-audit" | "compare" | "reports" } | { kind: "website" | "audit"; websiteId: string; auditId?: string; resultTab?: string };
 
 function useResource<T>(path: string | null, onUnauthorized?: () => void, repeat?: (data: T) => boolean) {
   const [state, setState] = useState<{ path: string; data?: T; error?: string }>({ path: "" });
@@ -188,13 +192,15 @@ function AuditHistory({ audits, onOpen, olderButton }: { audits: Audit[]; onOpen
   </section>;
 }
 
-function SiteView({ website, auditId, onNavigate, onEdit, onSiteChange, onUnauthorized }: {
+function SiteView({ website, auditId, resultTab, onNavigate, onEdit, onSiteChange, onUnauthorized, onActivityChange }: {
   website: Website;
   auditId?: string;
+  resultTab?: string;
   onNavigate: (view: View) => void;
   onEdit: (site: Website) => void;
   onSiteChange: (website: Website) => void;
   onUnauthorized: () => void;
+  onActivityChange: () => void;
 }) {
   const [busy, setBusy] = useState("");
   const [actionError, setActionError] = useState("");
@@ -230,6 +236,7 @@ function SiteView({ website, auditId, onNavigate, onEdit, onSiteChange, onUnauth
       const run = await api<Audit>(`${websitePath(website.id)}/audits`, { method: "POST", body: "{}" });
       history.update((runs) => runs.some((previous) => previous.id === run.id) ? runs : [run, ...runs]);
       history.refresh();
+      onActivityChange();
       openAudit(run.id);
     });
   }
@@ -265,10 +272,10 @@ function SiteView({ website, auditId, onNavigate, onEdit, onSiteChange, onUnauth
       </div>
       {actionError && <ErrorBanner message={actionError} />}
       {detail.error && <ErrorBanner message={detail.error} retry={detail.refresh} />}
-      {!audit && !detail.error && <div className="panel loading" role="status">Loading audit…</div>}
-      {audit && inProgress(audit) && <div className="panel" role="status"><Empty title={audit.status === "queued" ? "Audit queued" : "Audit in progress"} icon="activity"><p>Results will appear when this run finishes.</p></Empty></div>}
+      {!audit && !detail.error && <LoadingSkeleton className="detail-skeleton" label="Loading audit results…" rows={4} />}
+      {audit && inProgress(audit) && <AuditProgress status={audit.status === "queued" ? "queued" : "running"} websiteName={audit.website_name || website.name} />}
       {audit?.status === "failed" && <div className="panel"><Empty title="Audit failed" icon="alert"><p>{audit.error || "No results were saved for this run."}</p>{runButton}</Empty></div>}
-      {audit && (audit.result || hasResult(audit)) && <AuditResult key={audit.id} audit={audit} audits={audits} olderButton={olderButton} />}
+      {audit && (audit.result || hasResult(audit)) && <AuditResult key={audit.id} audit={audit} audits={audits} olderButton={olderButton} initialTab={resultTab} />}
     </> : <>
       <div className="page-heading"><div><div className="title-row"><h1>{website.name}</h1>{website.archived && <span className="status status-partial"><i />Archived</span>}</div>
         <p><a href={website.url} target="_blank" rel="noreferrer">{website.url}<Icon name="external" size={15} /></a></p></div>
@@ -282,7 +289,7 @@ function SiteView({ website, auditId, onNavigate, onEdit, onSiteChange, onUnauth
       {latest && <button className="latest-run" type="button" onClick={() => openAudit(latest.id)}><span className="metric-icon"><Icon name="activity" size={22} /></span><span><strong>Latest audit</strong><small>{displayDate(latest.created_at)}</small></span><strong className="latest-score">{latest.score ?? "—"}<small>/ 100</small></strong><Icon name="arrow" /></button>}
       {history.error && <ErrorBanner message={history.error} retry={history.refresh} />}
       {history.data ? <AuditHistory audits={audits} onOpen={openAudit} olderButton={olderButton} /> :
-        !history.error && <div className="panel loading" role="status">Loading audit history…</div>}
+        !history.error && <LoadingSkeleton className="detail-skeleton" label="Loading audit history…" rows={5} />}
       {confirmArchive && <Modal title="Archive website?" close={() => { setConfirmArchive(false); setActionError(""); }}>
         <div className="modal-form"><p>{website.name} will move to the archive. Its audit history will remain accessible.</p>
           {actionError && <ErrorBanner message={actionError} />}
@@ -296,13 +303,120 @@ function SiteView({ website, auditId, onNavigate, onEdit, onSiteChange, onUnauth
 
 function Dashboard({ session, onSignedOut }: { session: Session; onSignedOut: () => void }) {
   const websites = useResource<Website[]>("/websites", onSignedOut);
-  const [view, navigate] = useState<View>({ kind: "active" });
+  const [view, navigate] = useState<View>({ kind: "dashboard" });
   const [editor, setEditor] = useState<{ website?: Website } | null>(null);
   const [signOutError, setSignOutError] = useState("");
   const [signingOut, setSigningOut] = useState(false);
+  const [tourOpen, setTourOpen] = useState(shouldShowTour);
+  const [activity, setActivity] = useState<(Audit & { website_name: string; website_url: string })[]>();
+  const [activityError, setActivityError] = useState("");
+  const [activityAttempt, setActivityAttempt] = useState(0);
+  const [issueAttempt, setIssueAttempt] = useState(0);
+  const [issueSummary, setIssueSummary] = useState<{ auditId: string; status: "loading" | "ready" | "unavailable"; count?: number } | null>(null);
+  const [auditBusy, setAuditBusy] = useState("");
+  const [auditError, setAuditError] = useState("");
   const selected = "websiteId" in view ? websites.data?.find((website) => website.id === view.websiteId) : undefined;
   const archiveSelected = view.kind === "archived" || Boolean(selected?.archived);
   const openWebsite = (site: Website) => navigate({ kind: "website", websiteId: site.id });
+  const routeKey = [view.kind, selected?.id || "", view.kind === "audit" ? view.auditId || "" : "", view.kind === "audit" ? view.resultTab || "" : ""].join(":");
+  const routeStageRef = useRef<HTMLDivElement>(null);
+  const previousRouteKey = useRef(routeKey);
+  const websiteIds = (websites.data || []).map((site) => site.id).join(",");
+  const activityRef = useRef(activity);
+  activityRef.current = activity;
+  const latestResult = activity?.find(hasResult);
+  const latestResultId = latestResult?.id;
+  const currentIssueSummary = latestResult && issueSummary?.auditId === latestResult.id ? issueSummary : undefined;
+
+  useLayoutEffect(() => {
+    if (previousRouteKey.current === routeKey) return;
+    previousRouteKey.current = routeKey;
+    const element = routeStageRef.current;
+    if (!element) return;
+    element.classList.remove("route-stage-enter");
+    void element.offsetWidth;
+    element.classList.add("route-stage-enter");
+  }, [routeKey]);
+
+  useEffect(() => {
+    setAuditError("");
+  }, [view.kind, "websiteId" in view ? view.websiteId : ""]);
+
+  useEffect(() => {
+    if (!websites.data) return;
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
+    const refreshLatest = Boolean(activityRef.current?.some(inProgress));
+    const sites = websites.data;
+    setActivityError("");
+    Promise.all(sites.map(async (site) => {
+      const all: Audit[] = [];
+      let page = await api<Audit[]>(`${websitePath(site.id)}/audits`, { signal: controller.signal });
+      all.push(...page);
+      while (!refreshLatest && page.length === 50 && !controller.signal.aborted) {
+        page = await api<Audit[]>(`${websitePath(site.id)}/audits?before=${encodeURIComponent(page[page.length - 1].id)}`, { signal: controller.signal });
+        all.push(...page);
+      }
+      return all.map((audit) => ({ ...audit, website_name: site.name, website_url: site.url }));
+    })).then((rows) => {
+      if (!controller.signal.aborted) {
+        const fetched = rows.flat();
+        const next = refreshLatest
+          ? [...new Map([...fetched, ...(activityRef.current || []).filter((audit) => !fetched.some((item) => item.id === audit.id))].map((audit) => [audit.id, audit])).values()].sort(newestFirst)
+          : fetched.sort(newestFirst);
+        setActivity(next);
+        if (next.some(inProgress) || refreshLatest) {
+          timer = window.setTimeout(() => setActivityAttempt((value) => value + 1), 2000);
+        }
+      }
+    }).catch((error) => {
+      if (controller.signal.aborted) return;
+      if (error instanceof ApiError && error.status === 401) onSignedOut();
+      else setActivityError(errorMessage(error));
+    });
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [websiteIds, activityAttempt, websites.data, onSignedOut]);
+
+  useEffect(() => {
+    if (!latestResultId) {
+      setIssueSummary(null);
+      return;
+    }
+    const controller = new AbortController();
+    setIssueSummary({ auditId: latestResultId, status: "loading" });
+    api<AuditDetail>(auditPath(latestResultId), { signal: controller.signal }).then((detail) => {
+      if (!controller.signal.aborted) {
+        setIssueSummary(detail.result
+          ? { auditId: latestResultId, status: "ready", count: detail.result.findings.length }
+          : { auditId: latestResultId, status: "unavailable" });
+      }
+    }).catch((error) => {
+      if (controller.signal.aborted) return;
+      if (error instanceof ApiError && error.status === 401) onSignedOut();
+      else setIssueSummary({ auditId: latestResultId, status: "unavailable" });
+    });
+    return () => controller.abort();
+  }, [latestResultId, issueAttempt, onSignedOut]);
+
+  async function startAudit(website: Website) {
+    if (auditBusy) return;
+    setAuditBusy(website.id);
+    setAuditError("");
+    try {
+      const run = await api<Audit>(`${websitePath(website.id)}/audits`, { method: "POST", body: "{}" });
+      setActivity((rows) => rows ? [{ ...run, website_name: website.name, website_url: website.url }, ...rows] : rows);
+      setActivityAttempt((value) => value + 1);
+      navigate({ kind: "audit", websiteId: website.id, auditId: run.id });
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) onSignedOut();
+      else setAuditError(errorMessage(error));
+    } finally {
+      setAuditBusy("");
+    }
+  }
   function updateWebsite(website: Website) {
     websites.update((all) => {
       if (all.some((site) => site.id === website.id)) return all.map((site) => site.id === website.id ? website : site);
@@ -310,6 +424,8 @@ function Dashboard({ session, onSignedOut }: { session: Session; onSignedOut: ()
     });
     websites.refresh();
   }
+
+  const closeTour = useCallback(() => setTourOpen(false), []);
 
   async function signOut() {
     if (signingOut) return;
@@ -331,7 +447,10 @@ function Dashboard({ session, onSignedOut }: { session: Session; onSignedOut: ()
       <Brand />
       <div className="navigation"><span className="navigation-label">Workspace</span>
         <nav aria-label="Workspace">
-          <button aria-current={!archiveSelected ? "page" : undefined} type="button" onClick={() => navigate({ kind: "active" })}><Icon name="globe" />Websites</button>
+          <button aria-current={view.kind === "dashboard" ? "page" : undefined} type="button" onClick={() => navigate({ kind: "dashboard" })}><Icon name="activity" />Dashboard</button>
+          <button aria-current={view.kind === "active" || view.kind === "website" || view.kind === "audit" ? "page" : undefined} type="button" onClick={() => navigate({ kind: "active" })}><Icon name="globe" />Websites</button>
+          <button aria-current={view.kind === "new-audit" ? "page" : undefined} type="button" onClick={() => navigate({ kind: "new-audit" })}><Icon name="play" />New audit</button>
+          <button aria-current={view.kind === "reports" ? "page" : undefined} type="button" onClick={() => navigate({ kind: "reports" })}><Icon name="download" />Reports</button>
           <button aria-current={archiveSelected ? "page" : undefined} type="button" onClick={() => navigate({ kind: "archived" })}><Icon name="archive" />Archive</button>
         </nav>
       </div>
@@ -340,14 +459,28 @@ function Dashboard({ session, onSignedOut }: { session: Session; onSignedOut: ()
       </div>
     </aside>
     <div className="main-area">
-      <header className="topbar"><span className="workspace-brand"><span>{displayWorkspace(session.workspace).slice(0, 2).toUpperCase()}</span>{displayWorkspace(session.workspace)}</span><span className="topbar-section"><Icon name="arrow" size={14} />{archiveSelected ? "Archive" : "Websites"}</span></header>
+      <header className="topbar"><span className="workspace-brand"><span>{displayWorkspace(session.workspace).slice(0, 2).toUpperCase()}</span>{displayWorkspace(session.workspace)}</span><span className="topbar-section"><Icon name="arrow" size={14} />{({ dashboard: "Overview", active: "Websites", archived: "Archive", "new-audit": "New audit", compare: "Compare", reports: "Reports", website: selected?.name || "Website", audit: "Audit results" } as Record<string, string>)[view.kind]}</span></header>
       <main className="content">
         {signOutError && <ErrorBanner message={signOutError} retry={() => { void signOut(); }} />}
         {websites.error && <ErrorBanner message={websites.error} retry={websites.refresh} />}
-        {!websites.data && !websites.error && <div className="panel loading" role="status">Loading websites…</div>}
+        {!websites.data && !websites.error && <LoadingSkeleton className="workspace-skeleton" label="Loading websites…" rows={5} />}
+        {activityError && !["archived", "dashboard", "compare", "reports"].includes(view.kind) && <ErrorBanner message={activityError} retry={() => setActivityAttempt((value) => value + 1)} />}
+        {auditError && <ErrorBanner message={auditError} />}
+        <div ref={routeStageRef} className="route-stage route-stage-enter">
+        {websites.data && view.kind === "dashboard" && <DashboardHome websites={websites.data} audits={activity} issueCount={currentIssueSummary?.status === "ready" ? currentIssueSummary.count : null} issueLoading={currentIssueSummary?.status === "loading" || Boolean(latestResult && !currentIssueSummary)} issueUnavailable={currentIssueSummary?.status === "unavailable"} auditError={activityError} onRetryAudits={() => setActivityAttempt((value) => value + 1)} onRetryIssueCount={() => setIssueAttempt((value) => value + 1)} onOpenWebsite={openWebsite} onOpenAudit={(audit) => navigate({ kind: "audit", websiteId: audit.website_id, auditId: audit.id })} onAddWebsite={() => setEditor({})} onStartAudit={() => navigate({ kind: "new-audit" })} onViewWebsites={() => navigate({ kind: "active" })} />}
+        {websites.data && view.kind === "new-audit" && <section className="library-page"><div className="page-heading"><div><h1>Start an audit</h1><p>Choose a website in your workspace to start a scan.</p></div><button className="button secondary" onClick={() => setEditor({})}><Icon name="plus" />Add website</button></div>{websites.data.filter((site) => !site.archived).map((site) => <article className="launch-site" key={site.id}><div><strong>{site.name}</strong><small>{site.url}</small></div><button className="button primary" type="button" disabled={Boolean(auditBusy)} onClick={() => { void startAudit(site); }}><Icon name="play" />{auditBusy === site.id ? "Starting…" : "Run audit"}</button></article>)}{!websites.data.some((site) => !site.archived) && <Empty title="Add a website first" icon="globe"><p>Add a public site you own or have permission to audit.</p><button className="button primary" onClick={() => setEditor({})}>Add website</button></Empty>}</section>}
+        {websites.data && (view.kind === "compare" || view.kind === "reports") && <section className="library-page">
+          <div className="page-heading"><div><h1>{view.kind === "compare" ? "Compare audits" : "Reports"}</h1><p>{view.kind === "compare" ? "Choose a completed audit to compare it with an earlier run for the same website." : "Open a completed audit to review and download its report."}</p></div></div>
+          {activityError && <ErrorBanner message={activityError} retry={() => setActivityAttempt((value) => value + 1)} />}
+          {activity ? activity.some(hasResult) ? <div className="panel library-list">{activity.filter((audit) => hasResult(audit)).map((audit) => <article className="launch-site" key={audit.id}>
+            <div><strong>{audit.website_name}</strong><small>{new Date(audit.created_at).toLocaleString()} · {audit.status} · Score {audit.score ?? "—"}</small></div>
+            <button className="button secondary" onClick={() => navigate({ kind: "audit", websiteId: audit.website_id, auditId: audit.id, resultTab: view.kind === "compare" ? "Compare" : "Findings" })}>{view.kind === "compare" ? "Choose baseline" : "Open report"}<Icon name="arrow" /></button>
+          </article>)}</div> : <Empty title={view.kind === "compare" ? "No completed audits to compare" : "No reports yet"} icon={view.kind === "compare" ? "compare" : "download"}><p>Completed audits will appear here when a scan finishes.</p></Empty> : activityError ? null : <LoadingSkeleton className="detail-skeleton" label="Loading audit history…" rows={5} />}
+        </section>}
         {websites.data && (selected
-          ? <SiteView key={selected.id} website={selected} auditId={"auditId" in view ? view.auditId : undefined} onNavigate={navigate} onEdit={(website) => setEditor({ website })} onSiteChange={updateWebsite} onUnauthorized={onSignedOut} />
-          : <WebsiteList key={archiveSelected ? "archived" : "active"} websites={websites.data} archived={archiveSelected} onOpen={openWebsite} onAdd={() => setEditor({})} onNavigate={navigate} />)}
+          ? <SiteView key={selected.id} website={selected} auditId={view.kind === "audit" ? view.auditId : undefined} resultTab={view.kind === "audit" ? view.resultTab : undefined} onNavigate={navigate} onEdit={(website) => setEditor({ website })} onSiteChange={updateWebsite} onUnauthorized={onSignedOut} onActivityChange={() => setActivityAttempt((value) => value + 1)} />
+          : (view.kind === "active" || view.kind === "archived") && <WebsiteList key={archiveSelected ? "archived" : "active"} websites={websites.data} archived={archiveSelected} onOpen={openWebsite} onAdd={() => setEditor({})} onNavigate={navigate} />)}
+        </div>
       </main>
     </div>
     {editor && <WebsiteEditor site={editor.website} onUnauthorized={onSignedOut} onClose={() => setEditor(null)} onSave={(website) => {
@@ -355,6 +488,7 @@ function Dashboard({ session, onSignedOut }: { session: Session; onSignedOut: ()
       updateWebsite(website);
       if (!editor.website) openWebsite(website);
     }} />}
+    {tourOpen && <GuidedTour onClose={closeTour} />}
   </div>;
 }
 
@@ -374,7 +508,7 @@ function App() {
     return () => controller.abort();
   }, [attempt]);
   if (error) return <main className="boot"><Brand /><ErrorBanner message={error} retry={() => setAttempt((value) => value + 1)} /></main>;
-  if (session === undefined) return <main className="boot" role="status"><Brand /><p>Loading workspace…</p></main>;
+  if (session === undefined) return <main className="boot"><Brand /><LoadingSkeleton className="boot-skeleton" label="Loading workspace…" rows={2} /></main>;
   if (session === null) return <SignIn onSignedIn={setSession} />;
   return <Dashboard session={session} onSignedOut={onSignedOut} />;
 }

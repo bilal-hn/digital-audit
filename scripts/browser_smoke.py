@@ -31,7 +31,7 @@ def finish_fixture_audit(page, repository, repaired):
     with ThreadPoolExecutor(max_workers=1) as worker:
         future = worker.submit(process_one, repository, run)
         try:
-            expect(page.get_by_role("heading", name="Audit in progress", exact=True)).to_be_visible(timeout=8_000)
+            expect(page.get_by_role("heading", name="Scanning your website", exact=True)).to_be_visible(timeout=8_000)
         finally:
             release.set()
         assert future.result(timeout=15)
@@ -42,7 +42,7 @@ def verify_history_pagination(page, repository, site):
         repository.enqueue(site["workspace_id"], site["id"], 1)
         assert repository.finish(repository.claim(), "failed", error="Fixture history entry.")
     page.reload()
-    page.get_by_role("button", name=SITE_NAME, exact=True).click()
+    page.get_by_role("button", name=re.compile(rf"^{re.escape(SITE_NAME)}(?:\s|$)")).click()
     history = page.locator("section").filter(has=page.get_by_role("heading", name="Audit history", exact=True))
     expect(history.get_by_text(f"{HISTORY_PAGE_SIZE} runs", exact=True)).to_be_visible()
     page.get_by_role("button", name="Load older audits", exact=True).press("Enter")
@@ -50,6 +50,8 @@ def verify_history_pagination(page, repository, site):
     expect(page.get_by_role("button", name="Load older audits", exact=True)).to_have_count(0)
     history.get_by_role("button", name=re.compile(r"^Open audit from ")).last.press("Enter")
     expect(page.get_by_role("heading", name="Health score", exact=True)).to_be_visible()
+    page.locator(".back-link").click()
+    expect(history.get_by_text(f"{HISTORY_PAGE_SIZE + 1} runs", exact=True)).to_be_visible()
 
 
 def visit(page, address, repository, output):
@@ -61,7 +63,25 @@ def visit(page, address, repository, output):
     expect(page.get_by_text("The email or password is incorrect.")).to_be_visible()
     page.get_by_label("Password").fill(DEMO_PASSWORD)
     page.get_by_role("button", name="Sign in", exact=True).click()
-    expect(page.get_by_role("heading", name="Websites", exact=True)).to_be_visible()
+    expect(page.get_by_role("heading", name="Dashboard", exact=True)).to_be_visible()
+    assert page.locator(".route-stage").evaluate("(element) => getComputedStyle(element).animationName") == "route-arrive"
+    page.emulate_media(reduced_motion="reduce")
+    reduced_animation = page.locator(".route-stage").evaluate("(element) => getComputedStyle(element).animationName")
+    assert reduced_animation == "none", reduced_animation
+    page.emulate_media(reduced_motion="no-preference")
+    tour = page.get_by_role("dialog")
+    expect(tour.get_by_role("heading", name="Your audit workspace", exact=True)).to_be_visible()
+    tour.get_by_label("Don’t show again").check()
+    tour.get_by_role("button", name="Skip", exact=True).click()
+    expect(tour).to_have_count(0)
+    page.reload()
+    expect(page.get_by_role("heading", name="Dashboard", exact=True)).to_be_visible()
+    expect(page.get_by_role("dialog")).to_have_count(0)
+    page.wait_for_function("""() => {
+      const home = document.querySelector('.dashboard-home');
+      return home && home.getAnimations({ subtree: true }).every((animation) => animation.playState === 'finished');
+    }""")
+    page.screenshot(path=output / f"dashboard-{page.viewport_size['width']}.png")
     page.get_by_role("button", name="Add website", exact=True).first.click()
     dialog = page.get_by_role("dialog")
     page.get_by_label("Website name").fill(SITE_NAME)
@@ -91,7 +111,7 @@ def visit(page, address, repository, output):
     for repaired in (False, True):
         page.get_by_role("button", name="Run audit", exact=True).first.click()
         expect(page.get_by_role("heading", name="Audit results", exact=True)).to_be_visible()
-        expect(page.get_by_text("Audit queued", exact=True)).to_be_visible()
+        expect(page.get_by_role("heading", name="Your audit is in the queue", exact=True)).to_be_visible()
         finish_fixture_audit(page, repository, repaired)
         expect(page.get_by_role("heading", name="Health score", exact=True)).to_be_visible()
         if not repaired:
@@ -106,19 +126,24 @@ def visit(page, address, repository, output):
             expect(rendering.get_by_text("Suspected dynamic pages", exact=True)).to_be_visible()
             expect(rendering.get_by_text("Rendered pages", exact=True)).to_be_visible()
             if page.viewport_size["width"] < 500:
-                assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+                overflow = page.evaluate("""() => [...document.querySelectorAll('body *')]
+                  .map((element) => ({ element, rect: element.getBoundingClientRect() }))
+                  .filter(({ element, rect }) => rect.right > innerWidth + 1 && getComputedStyle(element).position !== 'fixed')
+                  .map(({ element, rect }) => ({ tag: element.tagName, className: element.className?.toString(), right: Math.round(rect.right), width: Math.round(rect.width) }))
+                  .slice(0, 12)""")
+                assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), overflow
             page.get_by_role("button", name="Recommendations", exact=True).click()
             expect(page.get_by_text("Rule-based guidance", exact=False).first).to_be_visible()
-            page.get_by_role("button", name=SITE_NAME, exact=True).click()
+            page.get_by_role("button", name=re.compile(rf"^{re.escape(SITE_NAME)}(?:\s|$)")).click()
 
-    page.get_by_role("button", name="Compare", exact=True).click()
+    page.locator(".tabs").get_by_role("button", name="Compare", exact=True).click()
     page.get_by_label("Baseline audit").select_option(index=1)
     page.route(
         re.compile(r"/api/audits/[^/]+/compare\?"),
         lambda route: route.fulfill(status=503, json={"detail": "Comparison temporarily unavailable."}),
         times=1,
     )
-    page.get_by_role("button", name="Compare", exact=True).last.press("Enter")
+    page.locator(".comparison-form").get_by_role("button", name="Compare", exact=True).press("Enter")
     comparison_error = page.get_by_role("alert").filter(has_text="Comparison temporarily unavailable.")
     expect(comparison_error).to_be_visible()
     comparison_error.get_by_role("button", name="Retry", exact=True).press("Enter")
@@ -132,12 +157,12 @@ def visit(page, address, repository, output):
     if page.viewport_size["width"] < 500:
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
     page.screenshot(path=output / f"audit-{page.viewport_size['width']}.png")
-    page.get_by_role("button", name=SITE_NAME, exact=True).click()
+    page.get_by_role("button", name=re.compile(rf"^{re.escape(SITE_NAME)}(?:\s|$)")).click()
     page.get_by_role("main").get_by_role("button", name="Archive", exact=True).click()
     page.get_by_role("dialog").get_by_role("button", name="Archive website", exact=True).click()
     expect(page.get_by_role("button", name="Restore", exact=True)).to_be_visible()
     page.get_by_role("button", name="Archived websites", exact=True).click()
-    page.get_by_role("button", name=SITE_NAME, exact=True).click()
+    page.get_by_role("button", name=re.compile(rf"^{re.escape(SITE_NAME)}(?:\s|$)")).click()
     expect(page.get_by_role("heading", name="Audit history", exact=True)).to_be_visible()
     expect(page.get_by_text("2 runs", exact=True)).to_be_visible()
     page.get_by_role("button", name="Restore", exact=True).press("Enter")
