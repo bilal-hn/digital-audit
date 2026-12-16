@@ -14,7 +14,26 @@ docker compose up --build
 
 Open http://localhost:8000 and sign in. Add a public website URL, select **Run audit**, and open the saved results when the worker finishes. Run a second audit on the same website to open the **Compare** tab. Select **Download PDF** to save the client report.
 
-`OPENAI_API_KEY` enables AI-assisted prioritization and selection of recommendations for measured issues. `PAGESPEED_API_KEY` enables a mobile Lighthouse sample via Google PageSpeed Insights. Both are optional. The application reports provider availability and uses rule-based recommendations when the AI provider is unavailable.
+### Optional API integrations
+
+The crawler discovers findings and calculates scores with the project's built-in checks. OpenAI is optional: when configured, it can organize the evidence-backed assessment and prioritize the repair recommendations. It does not crawl pages or invent findings. Without a key, the app generates the assessment and recommendations with its built-in rules. Reports display the saved audit result, so adding a key does not retroactively change earlier reports; run a new audit to use it.
+
+For Docker Compose, set these values in `.env` before starting the worker:
+
+```dotenv
+OPENAI_API_KEY=your-provider-key
+OPENAI_MODEL=gpt-6.2-sol
+```
+
+Then start or recreate the worker so it receives the settings:
+
+```bash
+docker compose up -d --force-recreate worker
+```
+
+`OPENAI_MODEL` is optional; the default is `gpt-6.2-sol`. Keep the key in `.env` or a secret manager, and never put it in frontend code or commit it. For local development, set `OPENAI_API_KEY` in the same terminal where you start `digital_audit.worker` (in Fish, use `set -x OPENAI_API_KEY 'your-provider-key'`; in Bash, use `export OPENAI_API_KEY='your-provider-key'`).
+
+`PAGESPEED_API_KEY` is a separate optional integration for mobile Lighthouse data from Google PageSpeed Insights. If a provider is unavailable, the app reports that status and continues with its rule-based recommendations.
 
 ## Local development
 
